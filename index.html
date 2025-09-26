@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusTask | Personal To-Do Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .task-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .priority-high { border-left-color: #f56565; }
+        .priority-medium { border-left-color: #ed8936; }
+        .priority-low { border-left-color: #48bb78; }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .slide-out {
+            animation: slideOut 0.3s ease-out forwards;
+        }
+        
+        @keyframes slideOut {
+            to { opacity: 0; transform: translateX(100px); }
+        }
+        
+        .floating-btn {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .floating-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        }
+        
+        .empty-state {
+            opacity: 0.7;
+            transition: all 0.3s ease;
+        }
+        
+        .empty-state:hover {
+            opacity: 1;
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center py-8">
+    <div class="container max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-white mb-2">NexusTask</h1>
+            <p class="text-white/80 text-lg">Your personal task management hub</p>
+            <div class="w-20 h-1 bg-white/50 rounded-full mx-auto mt-4"></div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <!-- Add Task Section -->
+            <section class="p-6 border-b border-gray-100">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Add New Task</h2>
+                <div class="flex flex-col md:flex-row gap-4">
+                    <input type="text" id="taskInput" placeholder="What needs to be done?" 
+                           class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    
+                    <select id="prioritySelect" class="px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="low">Low Priority</option>
+                        <option value="medium">Medium Priority</option>
+                        <option value="high">High Priority</option>
+                    </select>
+                    
+                    <button id="addTaskBtn" class="px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition-colors duration-200 flex items-center justify-center gap-2">
+                        <i class="fas fa-plus"></i> Add Task
+                    </button>
+                </div>
+            </section>
+
+            <!-- Task Filters -->
+            <section class="p-4 border-b border-gray-100 bg-gray-50">
+                <div class="flex flex-wrap gap-2 justify-center">
+                    <button class="filter-btn active px-4 py-2 bg-purple-600 text-white rounded-full text-sm font-medium" data-filter="all">All Tasks</button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm font-medium hover:bg-gray-300 transition-colors" data-filter="high">High Priority</button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm font-medium hover:bg-gray-300 transition-colors" data-filter="medium">Medium Priority</button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm font-medium hover:bg-gray-300 transition-colors" data-filter="low">Low Priority</button>
+                </div>
+            </section>
+
+            <!-- Task List -->
+            <section class="p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Your Tasks</h2>
+                
+                <div id="taskList" class="space-y-4">
+                    <!-- Tasks will be dynamically added here -->
+                    <div id="emptyState" class="empty-state text-center py-12">
+                        <i class="fas fa-clipboard-list text-6xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-500 text-lg">No tasks yet. Add a task to get started!</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center mt-8 text-white/70">
+            <p>Tasks are saved automatically. Your data is stored locally in your browser.</p>
+        </footer>
+    </div>
+
+    <!-- Edit Task Modal -->
+    <div id="editModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-4">
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">Edit Task</h3>
+            <input type="text" id="editTaskInput" class="w-full px-4 py-3 border border-gray-300 rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <select id="editPrioritySelect" class="w-full px-4 py-3 border border-gray-300 rounded-lg mb-6 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <option value="low">Low Priority</option>
+                <option value="medium">Medium Priority</option>
+                <option value="high">High Priority</option>
+            </select>
+            <div class="flex gap-3 justify-end">
+                <button id="cancelEditBtn" class="px-4 py-2 text-gray-600 font-medium rounded-lg hover:bg-gray-100 transition-colors">Cancel</button>
+                <button id="saveEditBtn" class="px-4 py-2 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition-colors">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const taskInput = document.getElementById('taskInput');
+        const prioritySelect = document.getElementById('prioritySelect');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const taskList = document.getElementById('taskList');
+        const emptyState = document.getElementById('emptyState');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const editModal = document.getElementById('editModal');
+        const editTaskInput = document.getElementById('editTaskInput');
+        const editPrioritySelect = document.getElementById('editPrioritySelect');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const saveEditBtn = document.getElementById('saveEditBtn');
+
+        // State variables
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        let currentFilter = 'all';
+        let editingTaskId = null;
+
+        // Initialize the app
+        function init() {
+            renderTasks();
+            setupEventListeners();
+            checkEmptyState();
+            
+            // Check if we were editing a task before page refresh
+            const editingTask = sessionStorage.getItem('editingTask');
+            if (editingTask) {
+                const task = JSON.parse(editingTask);
+                openEditModal(task.id, task.text, task.priority);
+                sessionStorage.removeItem('editingTask');
+            }
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            addTaskBtn.addEventListener('click', addTask);
+            taskInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addTask();
+            });
+            
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    filterBtns.forEach(b => b.classList.remove('active', 'bg-purple-600', 'text-white'));
+                    btn.classList.add('active', 'bg-purple-600', 'text-white');
+                    btn.classList.remove('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+                    currentFilter = btn.dataset.filter;
+                    renderTasks();
+                });
+            });
+            
+            cancelEditBtn.addEventListener('click', closeEditModal);
+            saveEditBtn.addEventListener('click', saveTaskEdit);
+        }
+
+        // Add a new task
+        function addTask() {
+            const text = taskInput.value.trim();
+            const priority = prioritySelect.value;
+            
+            if (text === '') {
+                taskInput.focus();
+                return;
+            }
+            
+            const task = {
+                id: Date.now(),
+                text: text,
+                priority: priority,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+            
+            tasks.unshift(task);
+            saveTasks();
+            renderTasks();
+            
+            // Reset input
+            taskInput.value = '';
+            taskInput.focus();
+            
+            // Hide empty state
+            emptyState.classList.add('hidden');
+        }
+
+        // Render tasks based on current filter
+        function renderTasks() {
+            const filteredTasks = currentFilter === 'all' 
+                ? tasks 
+                : tasks.filter(task => task.priority === currentFilter);
+            
+            if (filteredTasks.length === 0 && currentFilter === 'all') {
+                emptyState.classList.remove('hidden');
+                taskList.innerHTML = '';
+                taskList.appendChild(emptyState);
+                return;
+            }
+            
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = `
+                    <div class="empty-state text-center py-8">
+                        <i class="fas fa-filter text-4xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-500">No ${currentFilter} priority tasks found.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            
+            taskList.innerHTML = filteredTasks.map(task => `
+                <div class="task-card bg-white rounded-lg shadow-md p-4 fade-in priority-${task.priority} ${task.completed ? 'opacity-70' : ''}">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-start space-x-3 flex-1">
+                            <button class="complete-btn mt-1 ${task.completed ? 'text-green-500' : 'text-gray-300 hover:text-green-500'} transition-colors" data-id="${task.id}">
+                                <i class="fas fa-${task.completed ? 'check-circle' : 'circle'}"></i>
+                            </button>
+                            <div class="flex-1">
+                                <p class="${task.completed ? 'line-through text-gray-500' : 'text-gray-800'}">${task.text}</p>
+                                <div class="flex items-center mt-2 space-x-4">
+                                    <span class="priority-badge px-2 py-1 rounded-full text-xs font-medium 
+                                        ${task.priority === 'high' ? 'bg-red-100 text-red-800' : ''}
+                                        ${task.priority === 'medium' ? 'bg-orange-100 text-orange-800' : ''}
+                                        ${task.priority === 'low' ? 'bg-green-100 text-green-800' : ''}">
+                                        ${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)} Priority
+                                    </span>
+                                    <span class="text-xs text-gray-500">
+                                        <i class="far fa-clock mr-1"></i>${formatDate(task.createdAt)}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2 ml-4">
+                            <button class="edit-btn text-blue-500 hover:text-blue-700 transition-colors" data-id="${task.id}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="delete-btn text-red-500 hover:text-red-700 transition-colors" data-id="${task.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Add event listeners to dynamically created buttons
+            document.querySelectorAll('.complete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = parseInt(btn.dataset.id);
+                    toggleTaskCompletion(id);
+                });
+            });
+            
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = parseInt(btn.dataset.id);
+                    const task = tasks.find(t => t.id === id);
+                    openEditModal(id, task.text, task.priority);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = parseInt(btn.dataset.id);
+                    deleteTask(id);
+                });
+            });
+        }
+
+        // Toggle task completion status
+        function toggleTaskCompletion(id) {
+            tasks = tasks.map(task => 
+                task.id === id ? { ...task, completed: !task.completed } : task
+            );
+            saveTasks();
+            renderTasks();
+        }
+
+        // Open edit modal
+        function openEditModal(id, text, priority) {
+            editingTaskId = id;
+            editTaskInput.value = text;
+            editPrioritySelect.value = priority;
+            editModal.classList.remove('hidden');
+            
+            // Store in session storage in case of page refresh
+            sessionStorage.setItem('editingTask', JSON.stringify({
+                id: id,
+                text: text,
+                priority: priority
+            }));
+        }
+
+        // Close edit modal
+        function closeEditModal() {
+            editModal.classList.add('hidden');
+            editingTaskId = null;
+            sessionStorage.removeItem('editingTask');
+        }
+
+        // Save task edits
+        function saveTaskEdit() {
+            if (editingTaskId === null) return;
+            
+            const text = editTaskInput.value.trim();
+            const priority = editPrioritySelect.value;
+            
+            if (text === '') {
+                editTaskInput.focus();
+                return;
+            }
+            
+            tasks = tasks.map(task => 
+                task.id === editingTaskId ? { ...task, text: text, priority: priority } : task
+            );
+            
+            saveTasks();
+            renderTasks();
+            closeEditModal();
+        }
+
+        // Delete a task
+        function deleteTask(id) {
+            const taskElement = document.querySelector(`[data-id="${id}"]`).closest('.task-card');
+            taskElement.classList.add('slide-out');
+            
+            setTimeout(() => {
+                tasks = tasks.filter(task => task.id !== id);
+                saveTasks();
+                renderTasks();
+                checkEmptyState();
+            }, 300);
+        }
+
+        // Check if we should show the empty state
+        function checkEmptyState() {
+            if (tasks.length === 0 && currentFilter === 'all') {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+            }
+        }
+
+        // Save tasks to localStorage
+        function saveTasks() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        // Format date for display
+        function formatDate(dateString) {
+            const options = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            return new Date(dateString).toLocaleDateString('en-US', options);
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
